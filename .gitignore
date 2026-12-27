@@ -1,0 +1,35 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment files (keep .env.example, exclude real .env secrets)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Dependencies
+node_modules/
+modul-1-landing/node_modules/
+modul-2-vibe-grid/node_modules/
+frontend/node_modules/
+backend/vendor/
+
+# Build & Cache artifacts
+frontend/dist/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/bootstrap/cache/*.php
+!backend/bootstrap/cache/.gitignore
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
+*.log
+npm-debug.log*

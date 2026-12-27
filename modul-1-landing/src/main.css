@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-fp-bg: #0b1020;
+  --color-fp-surface: #131a31;
+  --color-fp-card: #1b2544;
+  --color-fp-primary: #6366f1;
+  --color-fp-primary-hover: #4f46e5;
+  --color-fp-accent: #f59e0b;
+  --color-fp-text: #f8fafc;
+  --color-fp-muted: #94a3b8;
+}
+
+html {
+  scroll-behavior: smooth;
+}
