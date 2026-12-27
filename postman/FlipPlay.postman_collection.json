@@ -1,0 +1,442 @@
+{
+  "info": {
+    "name": "FlipPlay API Collection (Modul 4 - UAP)",
+    "description": "Koleksi lengkap endpoint FlipPlay REST API (Auth JWT, Public Media, User Collections, Creator Studio RBAC & File Upload, serta pengujian failure path 401/403/404/409/422).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api", "type": "string" },
+    { "key": "user_token", "value": "", "type": "string" },
+    { "key": "creator_token", "value": "", "type": "string" },
+    { "key": "media_id", "value": "1", "type": "string" },
+    { "key": "created_media_id", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth (JWT)",
+      "item": [
+        {
+          "name": "Register User Baru (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Raka Pratama\",\n  \"email\": \"raka@flipplay.test\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login User Demo (Simpan user_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('user_token', res.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@flipplay.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login Creator Demo (Simpan creator_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) { pm.collectionVariables.set('creator_token', res.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Profil Aktif /auth/me (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Get Profil Tanpa Token (Failure 401)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Logout User (Invalidate Token)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Public Media Catalog",
+      "item": [
+        {
+          "name": "List Semua Media + Pagination & Filter",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/media?page=1&per_page=6&search=&type=&aura=",
+              "host": ["{{base_url}}"],
+              "path": ["media"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "6" },
+                { "key": "search", "value": "" },
+                { "key": "type", "value": "" },
+                { "key": "aura", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Aura Melancholy & Search Frieren",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/media?search=Frieren&aura=Melancholy",
+              "host": ["{{base_url}}"],
+              "path": ["media"],
+              "query": [
+                { "key": "search", "value": "Frieren" },
+                { "key": "aura", "value": "Melancholy" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail Satu Media + Relasi Collectors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/media/{{media_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["media", "{{media_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Detail Media Tidak Ditemukan (Failure 404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/media/99999",
+              "host": ["{{base_url}}"],
+              "path": ["media", "99999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. User Collections (belongsToMany)",
+      "item": [
+        {
+          "name": "Daftar Koleksi Saya (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/collections",
+              "host": ["{{base_url}}"],
+              "path": ["collections"]
+            }
+          }
+        },
+        {
+          "name": "Simpan Media ke Koleksi (201)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/collections",
+              "host": ["{{base_url}}"],
+              "path": ["collections"]
+            }
+          }
+        },
+        {
+          "name": "Duplikat Media ke Koleksi (Failure 409)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/collections",
+              "host": ["{{base_url}}"],
+              "path": ["collections"]
+            }
+          }
+        },
+        {
+          "name": "Hapus Media dari Koleksi (200 / 404)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/collections/5",
+              "host": ["{{base_url}}"],
+              "path": ["collections", "5"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Creator Studio (RBAC creator + Upload)",
+      "item": [
+        {
+          "name": "RBAC Failure: User Biasa Akses Creator Studio (403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Blocked User Post\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/creator/media",
+              "host": ["{{base_url}}"],
+              "path": ["creator", "media"]
+            }
+          }
+        },
+        {
+          "name": "Validasi Failure: Judul Kosong (422)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creator_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/creator/media",
+              "host": ["{{base_url}}"],
+              "path": ["creator", "media"]
+            }
+          }
+        },
+        {
+          "name": "Creator: List Konten Studio (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creator_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/creator/media",
+              "host": ["{{base_url}}"],
+              "path": ["creator", "media"]
+            }
+          }
+        },
+        {
+          "name": "Creator: Tambah Media + File Upload (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('created_media_id', res.data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creator_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Orb: On the Movements of the Earth", "type": "text" },
+                { "key": "type", "value": "anime", "type": "text" },
+                { "key": "genre", "value": "Historical, Drama", "type": "text" },
+                { "key": "aura", "value": "Melancholy", "type": "text" },
+                { "key": "release_year", "value": "2024", "type": "text" },
+                { "key": "episodes_or_chapters", "value": "25", "type": "text" },
+                { "key": "rating", "value": "8.9", "type": "text" },
+                { "key": "synopsis", "value": "Perjuangan para cendekiawan mempertahankan teori heliosentris.", "type": "text" },
+                { "key": "cover", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/creator/media",
+              "host": ["{{base_url}}"],
+              "path": ["creator", "media"]
+            }
+          }
+        },
+        {
+          "name": "Creator: Update Media via _method=PATCH (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creator_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "_method", "value": "PATCH", "type": "text" },
+                { "key": "rating", "value": "9.1", "type": "text" },
+                { "key": "cover", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/creator/media/{{created_media_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["creator", "media", "{{created_media_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Creator: Hapus Media (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creator_token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/creator/media/{{created_media_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["creator", "media", "{{created_media_id}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
