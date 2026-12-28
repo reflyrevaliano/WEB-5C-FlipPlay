@@ -26,6 +26,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'expected_role' => ['nullable', 'string', 'in:user,creator'],
         ];
     }
 
@@ -38,6 +39,7 @@ class LoginRequest extends FormRequest
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Password wajib diisi.',
+            'expected_role.in' => 'Jenis portal login harus user atau creator.',
         ];
     }
 }

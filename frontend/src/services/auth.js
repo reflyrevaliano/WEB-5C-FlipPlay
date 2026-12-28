@@ -18,15 +18,19 @@ export function isCreator() {
 
 export { getStoredUser, getUserRole, clearSession };
 
-export async function loginRequest(email, password) {
+export async function loginRequest(email, password, expectedRole = null) {
   // Menggunakan fetch langsung saat login karena token JWT belum tersedia
+  const payload = expectedRole
+    ? { email, password, expected_role: expectedRole }
+    : { email, password };
+
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(payload),
   });
 
   const data = await response.json().catch(() => ({}));

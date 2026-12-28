@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Media;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMediaRequest extends FormRequest
 {
@@ -28,7 +30,7 @@ class StoreMediaRequest extends FormRequest
             'title' => ['required', 'string', 'min:2', 'max:255', 'unique:media,title'],
             'type' => ['required', 'string', 'in:anime,drama,manga,light_novel'],
             'genre' => ['required', 'string', 'max:255'],
-            'aura' => ['required', 'string', 'in:High Energy,Melancholy,Binge Mode'],
+            'aura' => ['required', 'string', Rule::in(Media::AURAS)],
             'release_year' => ['required', 'integer', 'min:1950', 'max:2100'],
             'episodes_or_chapters' => ['nullable', 'integer', 'min:1', 'max:50000'],
             'rating' => ['nullable', 'numeric', 'min:0', 'max:10'],
@@ -49,7 +51,7 @@ class StoreMediaRequest extends FormRequest
             'type.in' => 'Format harus salah satu dari: anime, drama, manga, light_novel.',
             'genre.required' => 'Genre media wajib diisi.',
             'aura.required' => 'Aura media wajib dipilih.',
-            'aura.in' => 'Aura harus High Energy, Melancholy, atau Binge Mode.',
+            'aura.in' => 'Aura tidak valid. Pilih salah satu dari: '.implode(', ', Media::AURAS).'.',
             'release_year.required' => 'Tahun rilis wajib diisi.',
             'release_year.integer' => 'Tahun rilis harus berupa angka.',
             'cover.image' => 'File cover harus berupa gambar.',

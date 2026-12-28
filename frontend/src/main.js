@@ -25,9 +25,12 @@ const state = {
   type: '',
   aura: '',
   collectionMediaIds: new Set(),
+  userRatingsByMediaId: new Map(),
+  catalogItems: [],
   creatorItems: [],
   editingMediaId: null,
   currentRoute: 'catalog',
+  loginPortal: 'user',
 };
 
 // Banner Notifikasi Global
@@ -57,6 +60,7 @@ document.getElementById('global-banner-close').addEventListener('click', hideBan
 registerUnauthorizedHandler((message) => {
   clearSession();
   state.collectionMediaIds.clear();
+  state.userRatingsByMediaId.clear();
   updateNavbarAuthUI();
   showBanner(message, 'error');
   navigateTo('login');
@@ -70,6 +74,7 @@ function updateNavbarAuthUI() {
 
   // Desktop nav
   document.getElementById('nav-collections-item').classList.toggle('hidden', !loggedIn);
+  document.getElementById('nav-ratings-item').classList.toggle('hidden', !loggedIn);
   document.getElementById('nav-creator-item').classList.toggle('hidden', !creatorMode);
 
   const guestActions = document.getElementById('auth-guest-actions');
@@ -81,6 +86,7 @@ function updateNavbarAuthUI() {
 
   // Mobile nav
   document.getElementById('mobile-collections-item').classList.toggle('hidden', !loggedIn);
+  document.getElementById('mobile-ratings-item').classList.toggle('hidden', !loggedIn);
   document.getElementById('mobile-creator-item').classList.toggle('hidden', !creatorMode);
   document.getElementById('mobile-guest-actions').classList.toggle('hidden', loggedIn);
   document.getElementById('mobile-user-actions').classList.toggle('hidden', !loggedIn);
@@ -112,7 +118,7 @@ function getFallbackCover(type, title) {
 // ROUTER & ROUTE GUARD (Role & Auth Checks)
 // =========================================================
 function getRequestedRoute() {
-  const valid = ['catalog', 'collections', 'creator-studio', 'login', 'register'];
+  const valid = ['catalog', 'collections', 'ratings', 'creator-studio', 'login', 'login-user', 'login-creator', 'register'];
   const hashRoute = window.location.hash.replace(/^#\/?/, '').trim();
   if (valid.includes(hashRoute)) {
     return hashRoute;
@@ -130,37 +136,114 @@ function navigateTo(route) {
   window.location.hash = `#${route}`;
 }
 
-function redirectSafelyToLogin(message, variant = 'warning') {
+function redirectSafelyToLogin(message, variant = 'warning', portal = 'user') {
   showBanner(message, variant);
-  window.history.replaceState(null, '', '#login');
+  const targetHash = portal === 'creator' ? '#login-creator' : '#login-user';
+  window.history.replaceState(null, '', targetHash);
+  state.loginPortal = portal;
   return 'login';
+}
+
+function setLoginPortal(portal) {
+  const normalized = portal === 'creator' ? 'creator' : 'user';
+  state.loginPortal = normalized;
+
+  const isCreatorPortal = normalized === 'creator';
+  const card = document.getElementById('login-card');
+  const tabUser = document.getElementById('login-tab-user');
+  const tabCreator = document.getElementById('login-tab-creator');
+  const badge = document.getElementById('login-portal-badge');
+  const title = document.getElementById('login-portal-title');
+  const subtitle = document.getElementById('login-portal-subtitle');
+  const hintLabel = document.getElementById('login-hint-label');
+  const hintCreds = document.getElementById('login-hint-creds');
+  const emailInput = document.getElementById('login-email');
+  const expectedRoleInput = document.getElementById('login-expected-role');
+  const submitBtn = document.getElementById('login-submit-btn');
+  const registerWrap = document.getElementById('login-register-link-wrap');
+  const errorBox = document.getElementById('login-general-error');
+
+  clearFieldErrors(document.getElementById('login-form'));
+  errorBox.classList.add('hidden');
+  expectedRoleInput.value = normalized;
+
+  card.className = isCreatorPortal
+    ? 'mx-auto max-w-md rounded-2xl border border-amber-500/40 bg-fp-surface p-6 sm:p-8'
+    : 'mx-auto max-w-md rounded-2xl border border-slate-800 bg-fp-surface p-6 sm:p-8';
+
+  tabUser.setAttribute('aria-selected', String(!isCreatorPortal));
+  tabCreator.setAttribute('aria-selected', String(isCreatorPortal));
+
+  tabUser.className = !isCreatorPortal
+    ? 'rounded-lg bg-fp-primary px-3 py-2 text-xs font-bold text-white transition'
+    : 'rounded-lg px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-fp-surface hover:text-white';
+
+  tabCreator.className = isCreatorPortal
+    ? 'rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition'
+    : 'rounded-lg px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-fp-surface hover:text-white';
+
+  if (isCreatorPortal) {
+    badge.className = 'inline-block rounded-md bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300';
+    badge.textContent = 'Portal Admin / Creator';
+    title.textContent = 'Masuk sebagai Admin / Creator';
+    subtitle.textContent = 'Khusus akun Admin / Creator untuk mengelola katalog konten & upload cover di Creator Studio.';
+    hintLabel.textContent = 'Akun Admin / Creator:';
+    hintCreds.innerHTML = 'Email: <code class="text-amber-300">abu@gmail.com</code> / Password: <code class="text-amber-300">abubakar</code>';
+    emailInput.placeholder = 'abu@gmail.com';
+    submitBtn.className = 'w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60';
+    submitBtn.textContent = 'Masuk sebagai Admin / Creator';
+    registerWrap.classList.add('hidden');
+  } else {
+    badge.className = 'inline-block rounded-md bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-indigo-300';
+    badge.textContent = 'Portal Viewer / User';
+    title.textContent = 'Masuk sebagai User';
+    subtitle.textContent = 'Khusus akun User untuk menjelajah katalog & mengelola koleksi pribadi.';
+    hintLabel.textContent = 'Akun Demo User:';
+    hintCreds.innerHTML = 'Email: <code class="text-indigo-300">user@flipplay.test</code> / Password: <code class="text-indigo-300">password123</code>';
+    emailInput.placeholder = 'user@flipplay.test';
+    submitBtn.className = 'w-full rounded-xl bg-fp-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-fp-primary-hover disabled:cursor-not-allowed disabled:opacity-60';
+    submitBtn.textContent = 'Masuk sebagai User';
+    registerWrap.classList.remove('hidden');
+  }
 }
 
 function renderRoute() {
   let route = getRequestedRoute();
 
-  // Route Guard 1: Koleksi butuh login
+  if (route === 'login' || route === 'login-user') {
+    state.loginPortal = 'user';
+    route = 'login';
+  } else if (route === 'login-creator') {
+    state.loginPortal = 'creator';
+    route = 'login';
+  }
+
+  // Route Guard 1: Koleksi & Rating butuh login
   if (route === 'collections' && !isAuthenticated()) {
-    route = redirectSafelyToLogin('Silakan masuk terlebih dahulu untuk mengakses Koleksi Saya.', 'warning');
+    route = redirectSafelyToLogin('Silakan masuk sebagai User terlebih dahulu untuk mengakses Koleksi Saya.', 'warning', 'user');
+  }
+  if (route === 'ratings' && !isAuthenticated()) {
+    route = redirectSafelyToLogin('Silakan masuk terlebih dahulu untuk mengakses Rating Pribadi Saya.', 'warning', 'user');
   }
 
   // Route Guard 2: Creator Studio butuh login + role creator
   if (route === 'creator-studio') {
     if (!isAuthenticated()) {
-      route = redirectSafelyToLogin('Akses ditolak: Silakan login sebagai Creator untuk membuka Creator Studio.', 'warning');
+      route = redirectSafelyToLogin('Akses ditolak: Silakan login melalui portal Admin / Creator untuk membuka Creator Studio.', 'warning', 'creator');
     } else if (!isCreator()) {
       clearSession();
       updateNavbarAuthUI();
       route = redirectSafelyToLogin(
-        'Akses ditolak (403): Halaman Creator Studio hanya dapat diakses oleh role creator. Anda dialihkan ke halaman login.',
-        'error'
+        'Akses ditolak (403): Halaman Creator Studio hanya dapat diakses oleh Admin / Creator. Anda dialihkan ke portal Admin / Creator.',
+        'error',
+        'creator'
       );
     }
   }
 
   state.currentRoute = route;
 
-  const views = ['catalog', 'collections', 'creator-studio', 'login', 'register'];
+  const views = ['catalog', 'collections', 'ratings', 'creator-studio', 'login', 'register'];
   views.forEach((v) => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== route);
@@ -170,8 +253,12 @@ function renderRoute() {
     loadCatalog();
   } else if (route === 'collections') {
     loadCollections();
+  } else if (route === 'ratings') {
+    loadRatings();
   } else if (route === 'creator-studio') {
     loadCreatorStudio();
+  } else if (route === 'login') {
+    setLoginPortal(state.loginPortal);
   }
 }
 
@@ -189,6 +276,20 @@ async function syncUserCollectionIds() {
     const res = await apiFetch('/collections');
     const items = Array.isArray(res.data) ? res.data : [];
     state.collectionMediaIds = new Set(items.map((item) => item.id));
+  } catch {
+    // Biarkan ditangani oleh apiFetch jika 401
+  }
+}
+
+async function syncUserRatings() {
+  if (!isAuthenticated()) {
+    state.userRatingsByMediaId.clear();
+    return;
+  }
+  try {
+    const res = await apiFetch('/ratings');
+    const items = Array.isArray(res.data) ? res.data : [];
+    state.userRatingsByMediaId = new Map(items.map((r) => [r.media_id, r]));
   } catch {
     // Biarkan ditangani oleh apiFetch jika 401
   }
@@ -220,11 +321,13 @@ async function loadCatalog() {
     const [mediaRes] = await Promise.all([
       apiFetch(`/media?${params.toString()}`),
       syncUserCollectionIds(),
+      syncUserRatings(),
     ]);
 
     loadingEl.classList.add('hidden');
 
     const items = Array.isArray(mediaRes.data) ? mediaRes.data : [];
+    state.catalogItems = items;
     const meta = mediaRes.meta || { current_page: 1, last_page: 1, total: items.length };
 
     document.getElementById('stat-total-media').textContent = String(meta.total ?? items.length);
@@ -255,7 +358,14 @@ function renderCatalogCard(item) {
     ? inCollection
       ? `<button type="button" data-action="remove-collection" data-id="${item.id}" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/40">Tersimpan ✓</button>`
       : `<button type="button" data-action="add-collection" data-id="${item.id}" class="rounded-lg bg-fp-primary px-3 py-1.5 text-xs font-bold text-white transition hover:bg-fp-primary-hover">+ Koleksi</button>`
-    : `<a href="#login" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-fp-primary hover:text-white">Simpan</a>`;
+    : `<a href="#login-user" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-fp-primary hover:text-white">Simpan</a>`;
+
+  const myRating = state.userRatingsByMediaId.get(item.id);
+  const rateButton = loggedIn
+    ? myRating
+      ? `<button type="button" data-action="rate-media" data-id="${item.id}" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25">★ ${escapeHtml(myRating.score)}/5</button>`
+      : `<button type="button" data-action="rate-media" data-id="${item.id}" class="rounded-lg border border-amber-500/30 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/15">Beri Rating</button>`
+    : '';
 
   return `
     <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-fp-surface transition hover:-translate-y-1 hover:border-fp-primary/60">
@@ -276,10 +386,13 @@ function renderCatalogCard(item) {
         <h3 class="mt-2 line-clamp-1 text-lg font-bold text-white">${escapeHtml(item.title)}</h3>
         <p class="mt-1 text-xs font-medium text-slate-400">${escapeHtml(item.genre)}</p>
         <p class="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-fp-muted">${escapeHtml(item.synopsis || 'Tidak ada sinopsis.')}</p>
-        <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-800 pt-3">
-          <button type="button" data-action="detail" data-id="${item.id}" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-fp-primary hover:text-white">
-            Detail
-          </button>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-action="detail" data-id="${item.id}" class="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-fp-primary hover:text-white">
+              Detail
+            </button>
+            ${rateButton}
+          </div>
           ${collectButton}
         </div>
       </div>
@@ -327,6 +440,9 @@ document.getElementById('catalog-grid').addEventListener('click', async (event) 
 
   if (action === 'detail') {
     await openDetailModal(mediaId);
+  } else if (action === 'rate-media') {
+    const media = state.catalogItems.find((m) => m.id === mediaId);
+    openRatingModal(mediaId, media?.title || `Media #${mediaId}`);
   } else if (action === 'add-collection') {
     await handleAddToCollection(mediaId, btn);
   } else if (action === 'remove-collection') {
@@ -522,6 +638,225 @@ document.getElementById('collections-grid').addEventListener('click', async (eve
   if (!confirm('Hapus media ini dari koleksi Anda?')) return;
   const mediaId = Number(btn.dataset.removeCol);
   await handleRemoveFromCollection(mediaId, btn);
+});
+
+// =========================================================
+// VIEW & MODAL: RATINGS (B1 - Media Rating Management)
+// =========================================================
+const ratingModal = document.getElementById('rating-modal');
+const ratingForm = document.getElementById('rating-form');
+const ratingDeleteBtn = document.getElementById('rating-delete-btn');
+const ratingModalError = document.getElementById('rating-modal-error');
+
+function openRatingModal(mediaId, mediaTitle) {
+  clearFieldErrors(ratingForm);
+  ratingModalError.classList.add('hidden');
+  const existing = state.userRatingsByMediaId.get(mediaId);
+
+  document.getElementById('rating-form-id').value = existing ? String(existing.id) : '';
+  document.getElementById('rating-form-media-id').value = String(mediaId);
+  document.getElementById('rating-form-score').value = existing ? String(existing.score) : '5';
+  document.getElementById('rating-modal-title').textContent = existing ? 'Ubah Rating Media' : 'Beri Rating Media';
+  document.getElementById('rating-modal-media-title').textContent = mediaTitle;
+  document.getElementById('rating-submit-btn').textContent = existing ? 'Perbarui Rating' : 'Simpan Rating';
+  ratingDeleteBtn.classList.toggle('hidden', !existing);
+
+  ratingModal.classList.remove('hidden');
+  ratingModal.classList.add('flex');
+}
+
+function closeRatingModal() {
+  ratingModal.classList.add('hidden');
+  ratingModal.classList.remove('flex');
+}
+
+document.getElementById('rating-modal-close').addEventListener('click', closeRatingModal);
+ratingModal.addEventListener('click', (event) => {
+  if (event.target === ratingModal) closeRatingModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !ratingModal.classList.contains('hidden')) {
+    closeRatingModal();
+  }
+});
+
+ratingForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  clearFieldErrors(ratingForm);
+  ratingModalError.classList.add('hidden');
+
+  const submitBtn = document.getElementById('rating-submit-btn');
+  const originalLabel = submitBtn.textContent;
+  const ratingId = document.getElementById('rating-form-id').value;
+  const mediaId = Number(document.getElementById('rating-form-media-id').value);
+  const score = Number(document.getElementById('rating-form-score').value);
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Menyimpan...';
+
+  try {
+    if (ratingId) {
+      await apiFetch(`/ratings/${ratingId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ score }),
+      });
+      showBanner(`Rating berhasil diperbarui menjadi ${score}/5.`, 'success');
+    } else {
+      await apiFetch('/ratings', {
+        method: 'POST',
+        body: JSON.stringify({ media_id: mediaId, score }),
+      });
+      showBanner(`Rating ${score}/5 berhasil diberikan.`, 'success');
+    }
+
+    closeRatingModal();
+    if (state.currentRoute === 'ratings') {
+      await loadRatings();
+    } else {
+      await loadCatalog();
+    }
+  } catch (err) {
+    if (err.status === 401) return;
+    if (err.status === 422 && err.errors) {
+      renderFieldErrors(ratingForm, err.errors);
+    } else {
+      ratingModalError.textContent = err.message || 'Gagal menyimpan rating.';
+      ratingModalError.classList.remove('hidden');
+    }
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalLabel;
+  }
+});
+
+ratingDeleteBtn.addEventListener('click', async () => {
+  const ratingId = Number(document.getElementById('rating-form-id').value);
+  if (!ratingId) return;
+  if (!confirm('Hapus rating Anda untuk media ini?')) return;
+
+  ratingDeleteBtn.disabled = true;
+  try {
+    await apiFetch(`/ratings/${ratingId}`, { method: 'DELETE' });
+    showBanner('Rating berhasil dihapus.', 'info');
+    closeRatingModal();
+    if (state.currentRoute === 'ratings') {
+      await loadRatings();
+    } else {
+      await loadCatalog();
+    }
+  } catch (err) {
+    if (err.status === 401) return;
+    ratingModalError.textContent = err.message || 'Gagal menghapus rating.';
+    ratingModalError.classList.remove('hidden');
+  } finally {
+    ratingDeleteBtn.disabled = false;
+  }
+});
+
+async function loadRatings() {
+  const loadingEl = document.getElementById('ratings-loading');
+  const errorEl = document.getElementById('ratings-error');
+  const emptyEl = document.getElementById('ratings-empty');
+  const gridEl = document.getElementById('ratings-grid');
+
+  loadingEl.classList.remove('hidden');
+  errorEl.classList.add('hidden');
+  emptyEl.classList.add('hidden');
+  gridEl.innerHTML = '';
+
+  try {
+    const res = await apiFetch('/ratings');
+    loadingEl.classList.add('hidden');
+    const items = Array.isArray(res.data) ? res.data : [];
+    state.userRatingsByMediaId = new Map(items.map((r) => [r.media_id, r]));
+
+    if (items.length === 0) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+
+    gridEl.innerHTML = items
+      .map((rating) => {
+        const media = rating.media || {};
+        const coverSrc = media.cover_url || getFallbackCover(media.type, media.title);
+        const stars = '★'.repeat(rating.score) + '☆'.repeat(Math.max(0, 5 - rating.score));
+        const options = [5, 4, 3, 2, 1]
+          .map((n) => `<option value="${n}" ${n === rating.score ? 'selected' : ''}>${n} / 5</option>`)
+          .join('');
+        return `
+          <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-fp-surface">
+            <img src="${escapeHtml(coverSrc)}" alt="Cover ${escapeHtml(media.title || 'Media')}" class="h-44 w-full object-cover" />
+            <div class="flex flex-1 flex-col p-5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold uppercase text-indigo-300">${escapeHtml(TYPE_LABELS[media.type] || media.type || 'Media')}</span>
+                <span class="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">${stars} (${escapeHtml(rating.score)}/5)</span>
+              </div>
+              <h3 class="mt-2 text-base font-bold text-white">${escapeHtml(media.title || `Media #${rating.media_id}`)}</h3>
+              <p class="mt-1 flex-1 text-xs text-fp-muted">${escapeHtml(media.genre || '')}</p>
+              <div class="mt-4 flex items-center gap-2 border-t border-slate-800 pt-3">
+                <select data-rating-select="${rating.id}" class="flex-1 rounded-lg border border-slate-700 bg-fp-bg px-2.5 py-1.5 text-xs font-semibold text-white focus:border-amber-500 focus:outline-none">
+                  ${options}
+                </select>
+                <button type="button" data-rating-update="${rating.id}" class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-amber-400">
+                  Ubah
+                </button>
+                <button type="button" data-rating-delete="${rating.id}" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20">
+                  Hapus
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  } catch (err) {
+    loadingEl.classList.add('hidden');
+    if (err.status === 401) return;
+    errorEl.textContent = err.message || 'Gagal memuat daftar rating.';
+    errorEl.classList.remove('hidden');
+  }
+}
+
+document.getElementById('ratings-grid').addEventListener('click', async (event) => {
+  const updateBtn = event.target.closest('button[data-rating-update]');
+  const deleteBtn = event.target.closest('button[data-rating-delete]');
+
+  if (updateBtn) {
+    const ratingId = Number(updateBtn.dataset.ratingUpdate);
+    const selectEl = document.querySelector(`select[data-rating-select="${ratingId}"]`);
+    const score = Number(selectEl?.value);
+    updateBtn.disabled = true;
+    try {
+      await apiFetch(`/ratings/${ratingId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ score }),
+      });
+      showBanner(`Rating berhasil diperbarui menjadi ${score}/5.`, 'success');
+      await loadRatings();
+    } catch (err) {
+      if (err.status === 401) return;
+      showBanner(err.message || 'Gagal memperbarui rating.', 'error');
+    } finally {
+      updateBtn.disabled = false;
+    }
+    return;
+  }
+
+  if (deleteBtn) {
+    const ratingId = Number(deleteBtn.dataset.ratingDelete);
+    if (!confirm('Yakin ingin menghapus rating ini?')) return;
+    deleteBtn.disabled = true;
+    try {
+      await apiFetch(`/ratings/${ratingId}`, { method: 'DELETE' });
+      showBanner('Rating berhasil dihapus.', 'info');
+      await loadRatings();
+    } catch (err) {
+      if (err.status === 401) return;
+      showBanner(err.message || 'Gagal menghapus rating.', 'error');
+    } finally {
+      deleteBtn.disabled = false;
+    }
+  }
 });
 
 // =========================================================
@@ -744,14 +1079,22 @@ creatorForm.addEventListener('submit', async (event) => {
 });
 
 // =========================================================
-// AUTH: LOGIN & REGISTER FORMS
+// AUTH: DUAL LOGIN (USER vs ADMIN / CREATOR) & REGISTER FORMS
 // =========================================================
+document.getElementById('login-tab-user').addEventListener('click', () => {
+  navigateTo('login-user');
+});
+document.getElementById('login-tab-creator').addEventListener('click', () => {
+  navigateTo('login-creator');
+});
+
 const loginForm = document.getElementById('login-form');
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearFieldErrors(loginForm);
   const errorBox = document.getElementById('login-general-error');
   const submitBtn = document.getElementById('login-submit-btn');
+  const portal = document.getElementById('login-expected-role').value === 'creator' ? 'creator' : 'user';
   errorBox.classList.add('hidden');
 
   submitBtn.disabled = true;
@@ -761,7 +1104,7 @@ loginForm.addEventListener('submit', async (event) => {
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
 
-    const result = await loginRequest(email, password);
+    const result = await loginRequest(email, password, portal);
     updateNavbarAuthUI();
     showBanner(`Selamat datang, ${result.user.name} (${result.user.role})!`, 'success');
     loginForm.reset();
@@ -775,7 +1118,7 @@ loginForm.addEventListener('submit', async (event) => {
     }
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Masuk';
+    submitBtn.textContent = portal === 'creator' ? 'Masuk sebagai Admin / Creator' : 'Masuk sebagai User';
   }
 });
 
@@ -799,8 +1142,8 @@ registerForm.addEventListener('submit', async (event) => {
     });
 
     registerForm.reset();
-    showBanner('Registrasi berhasil! Silakan masuk dengan akun baru Anda.', 'success');
-    navigateTo('login');
+    showBanner('Registrasi berhasil! Silakan masuk melalui portal Login User.', 'success');
+    navigateTo('login-user');
   } catch (err) {
     if (err.status === 422 && err.errors) {
       renderFieldErrors(registerForm, err.errors);
@@ -820,6 +1163,7 @@ registerForm.addEventListener('submit', async (event) => {
 async function handleLogout() {
   await logoutRequest();
   state.collectionMediaIds.clear();
+  state.userRatingsByMediaId.clear();
   updateNavbarAuthUI();
   showBanner('Anda telah keluar. Token JWT telah dinonaktifkan.', 'info');
   navigateTo('catalog');

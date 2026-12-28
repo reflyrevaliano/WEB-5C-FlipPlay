@@ -5,18 +5,18 @@ namespace Database\Seeders;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 class MediaSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->ensureDefaultCoverAssets();
-
-        $creator = User::query()->where('email', 'creator@flipplay.test')->first();
+        $creator = User::query()->where('email', 'abu@gmail.com')->first();
         $viewer = User::query()->where('email', 'user@flipplay.test')->first();
 
         $items = [
+            // 3 Aura Awal (8 judul)
             [
                 'title' => 'Solo Leveling: Arise',
                 'type' => 'anime',
@@ -26,7 +26,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 25,
                 'rating' => 8.9,
                 'synopsis' => 'Sung Jinwoo bangkit dari pemburu terlemah menjadi Shadow Monarch untuk menaklukkan dungeon paling mematikan.',
-                'cover_path' => 'covers/anime.svg',
+                'cover_path' => 'covers/solo-leveling-arise.jpg',
             ],
             [
                 'title' => 'Moving',
@@ -37,7 +37,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 20,
                 'rating' => 9.1,
                 'synopsis' => 'Tiga remaja pewaris kekuatan super tersembunyi berjuang melindungi keluarga mereka dari agen rahasia.',
-                'cover_path' => 'covers/drama.svg',
+                'cover_path' => 'covers/moving.jpg',
             ],
             [
                 'title' => "Frieren: Beyond Journey's End",
@@ -48,7 +48,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 138,
                 'rating' => 9.3,
                 'synopsis' => 'Setelah mengalahkan Raja Iblis, penyihir elf abadi Frieren menapaki perjalanan memahami makna hidup manusia.',
-                'cover_path' => 'covers/manga.svg',
+                'cover_path' => 'covers/frieren-beyond-journeys-end.jpg',
             ],
             [
                 'title' => '86 -Eighty Six-',
@@ -59,7 +59,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 13,
                 'rating' => 9.0,
                 'synopsis' => 'Kisah skuadron tempur tanpa nama di garis depan peperangan dan perwira pengendalinya di balik layar.',
-                'cover_path' => 'covers/light-novel.svg',
+                'cover_path' => 'covers/86-eighty-six.jpg',
             ],
             [
                 'title' => 'Dandadan',
@@ -70,7 +70,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 12,
                 'rating' => 8.7,
                 'synopsis' => 'Pertemuan tak terduga antara pemuja alien dan pemercaya hantu dalam petualangan okultisme penuh aksi.',
-                'cover_path' => 'covers/anime.svg',
+                'cover_path' => 'covers/dandadan.jpg',
             ],
             [
                 'title' => 'When Life Gives You Tangerines',
@@ -81,7 +81,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 16,
                 'rating' => 9.2,
                 'synopsis' => 'Perjalanan hidup Ae-sun dan Gwan-sik melintasi empat musim di Pulau Jeju yang penuh keteguhan.',
-                'cover_path' => 'covers/drama.svg',
+                'cover_path' => 'covers/when-life-gives-you-tangerines.jpg',
             ],
             [
                 'title' => 'Sakamoto Days',
@@ -92,7 +92,7 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 195,
                 'rating' => 8.6,
                 'synopsis' => 'Mantan pembunuh bayaran legendaris kini mengelola toko kelontong demi melindungi keluarga kecilnya.',
-                'cover_path' => 'covers/manga.svg',
+                'cover_path' => 'covers/sakamoto-days.jpg',
             ],
             [
                 'title' => 'The Apothecary Diaries',
@@ -103,9 +103,123 @@ class MediaSeeder extends Seeder
                 'episodes_or_chapters' => 15,
                 'rating' => 9.0,
                 'synopsis' => 'Maomao, seorang peracik obat cerdas, memecahkan misteri racun dan intrik di dalam istana kekaisaran.',
-                'cover_path' => 'covers/light-novel.svg',
+                'cover_path' => 'covers/the-apothecary-diaries.jpg',
+            ],
+
+            // 10 Aura Baru (masing-masing punya judul & gambar cover unik)
+            [
+                'title' => 'Laid-Back Camp',
+                'type' => 'anime',
+                'genre' => 'Slice of Life, Adventure',
+                'aura' => 'Cozy Comfort',
+                'release_year' => 2018,
+                'episodes_or_chapters' => 12,
+                'rating' => 8.3,
+                'synopsis' => 'Rin dan Nadeshiko menjelajahi perkemahan musim dingin nan tenang dengan pemandangan Gunung Fuji dan minuman hangat.',
+                'cover_path' => 'covers/laid-back-camp.jpg',
+            ],
+            [
+                'title' => 'Steins;Gate',
+                'type' => 'anime',
+                'genre' => 'Sci-Fi, Thriller',
+                'aura' => 'Mind-Bending',
+                'release_year' => 2011,
+                'episodes_or_chapters' => 24,
+                'rating' => 9.1,
+                'synopsis' => 'Eksperimen mengirim pesan ke masa lalu memicu rentetan paradoks waktu yang mengancam nyawa sahabat-sahabat Okabe.',
+                'cover_path' => 'covers/steins-gate.jpg',
+            ],
+            [
+                'title' => 'Hospital Playlist',
+                'type' => 'drama',
+                'genre' => 'Medical, Slice of Life',
+                'aura' => 'Heartwarming',
+                'release_year' => 2020,
+                'episodes_or_chapters' => 12,
+                'rating' => 9.0,
+                'synopsis' => 'Lima dokter spesialis yang bersahabat sejak kuliah menjalani suka duka rumah sakit sembari bermain band bersama.',
+                'cover_path' => 'covers/hospital-playlist.jpg',
+            ],
+            [
+                'title' => 'Monster',
+                'type' => 'manga',
+                'genre' => 'Psychological, Mystery, Thriller',
+                'aura' => 'Dark Suspense',
+                'release_year' => 1994,
+                'episodes_or_chapters' => 162,
+                'rating' => 9.2,
+                'synopsis' => 'Dokter bedah Dr. Tenma mempertaruhkan segalanya untuk menghentikan sosok berbahaya yang dulu pernah ia selamatkan.',
+                'cover_path' => 'covers/monster.jpg',
+            ],
+            [
+                'title' => 'Mushoku Tensei',
+                'type' => 'light_novel',
+                'genre' => 'Fantasy, Adventure',
+                'aura' => 'Epic Quest',
+                'release_year' => 2014,
+                'episodes_or_chapters' => 26,
+                'rating' => 8.8,
+                'synopsis' => 'Sebuah perjalanan epik melintasi benua sihir yang luas demi memulai hidup baru dengan penuh tekad dan tanggung jawab.',
+                'cover_path' => 'covers/mushoku-tensei.jpg',
+            ],
+            [
+                'title' => 'Midnight Diner',
+                'type' => 'drama',
+                'genre' => 'Drama, Slice of Life, Food',
+                'aura' => 'Late Night Chill',
+                'release_year' => 2009,
+                'episodes_or_chapters' => 10,
+                'rating' => 8.6,
+                'synopsis' => 'Kedai kecil di sudut Shinjuku yang buka tengah malam menyajikan hidangan hangat beserta kisah hidup tiap pelanggannya.',
+                'cover_path' => 'covers/midnight-diner.jpg',
+            ],
+            [
+                'title' => 'Attack on Titan',
+                'type' => 'anime',
+                'genre' => 'Action, Mystery, Dark Fantasy',
+                'aura' => 'Plot Twist',
+                'release_year' => 2013,
+                'episodes_or_chapters' => 89,
+                'rating' => 9.1,
+                'synopsis' => 'Perjuangan umat manusia bertahan di balik tembok raksasa perlahan membuka rahasia mengejutkan tentang dunia luar.',
+                'cover_path' => 'covers/attack-on-titan.jpg',
+            ],
+            [
+                'title' => 'Reply 1988',
+                'type' => 'drama',
+                'genre' => 'Comedy, Drama, Family',
+                'aura' => 'Nostalgic',
+                'release_year' => 2015,
+                'episodes_or_chapters' => 20,
+                'rating' => 9.3,
+                'synopsis' => 'Kisah hangat lima keluarga bertetangga di gang kecil Ssangmun-dong tahun 1988 yang penuh kenangan masa remaja.',
+                'cover_path' => 'covers/reply-1988.jpg',
+            ],
+            [
+                'title' => 'Spy x Family',
+                'type' => 'manga',
+                'genre' => 'Action, Comedy, Slice of Life',
+                'aura' => 'Laugh Out Loud',
+                'release_year' => 2019,
+                'episodes_or_chapters' => 110,
+                'rating' => 8.7,
+                'synopsis' => 'Seorang mata-mata, pembunuh bayaran, dan anak telepati membentuk keluarga palsu demi misi perdamaian yang kocak.',
+                'cover_path' => 'covers/spy-x-family.jpg',
+            ],
+            [
+                'title' => 'Violet Evergarden',
+                'type' => 'light_novel',
+                'genre' => 'Drama, Fantasy',
+                'aura' => 'Healing',
+                'release_year' => 2015,
+                'episodes_or_chapters' => 4,
+                'rating' => 9.0,
+                'synopsis' => 'Mantan prajurit muda belajar memahami arti kata cinta melalui surat-surat penuh perasaan sebagai Auto Memory Doll.',
+                'cover_path' => 'covers/violet-evergarden.jpg',
             ],
         ];
+
+        $this->ensureCoverAssets($items);
 
         $seededMedia = [];
         foreach ($items as $item) {
@@ -116,7 +230,7 @@ class MediaSeeder extends Seeder
             );
         }
 
-        if ($viewer && count($seededMedia) >= 2) {
+        if ($viewer && count($seededMedia) >= 3) {
             $viewer->collections()->syncWithoutDetaching([
                 $seededMedia[0]->id,
                 $seededMedia[2]->id,
@@ -124,35 +238,28 @@ class MediaSeeder extends Seeder
         }
     }
 
-    private function ensureDefaultCoverAssets(): void
+    /**
+     * Menyalin aset gambar cover per-judul dari database/seeders/assets/covers ke disk public
+     * sehingga seluruh 18 judul memiliki gambar unik yang tetap tersedia offline saat clone ulang.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function ensureCoverAssets(array $items): void
     {
-        $covers = [
-            'covers/anime.svg' => ['#4f46e5', '#06b6d4', 'ANIME STREAM', 'FlipPlay Anime'],
-            'covers/drama.svg' => ['#db2777', '#f59e0b', 'ASIAN DRAMA', 'FlipPlay Drama'],
-            'covers/manga.svg' => ['#059669', '#14b8a6', 'DIGITAL MANGA', 'FlipPlay Manga'],
-            'covers/light-novel.svg' => ['#d97706', '#ea580c', 'LIGHT NOVEL', 'FlipPlay Novel'],
-        ];
+        $sourceDir = database_path('seeders/assets/covers');
 
-        foreach ($covers as $path => [$c1, $c2, $badge, $label]) {
-            if (Storage::disk('public')->exists($path)) {
+        foreach ($items as $item) {
+            $relativePath = (string) ($item['cover_path'] ?? '');
+            if ($relativePath === '') {
                 continue;
             }
 
-            $svg = <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="360" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="{$c1}" />
-      <stop offset="100%" stop-color="{$c2}" />
-    </linearGradient>
-  </defs>
-  <rect width="600" height="360" rx="20" fill="url(#bg)" />
-  <rect x="44" y="44" width="148" height="34" rx="17" fill="#0b1020" fill-opacity="0.65" />
-  <text x="118" y="66" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="700">{$badge}</text>
-  <text x="44" y="275" fill="#ffffff" font-family="sans-serif" font-size="36" font-weight="800">{$label}</text>
-</svg>
-SVG;
-            Storage::disk('public')->put($path, $svg);
+            $filename = basename($relativePath);
+            $sourceFile = $sourceDir.DIRECTORY_SEPARATOR.$filename;
+
+            if (File::exists($sourceFile)) {
+                Storage::disk('public')->put($relativePath, File::get($sourceFile));
+            }
         }
     }
 }

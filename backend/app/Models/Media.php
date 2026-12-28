@@ -7,10 +7,32 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Media extends Model
 {
     use HasFactory;
+
+    /**
+     * Daftar 13 Aura resmi FlipPlay (3 aura awal + 10 aura tambahan) sebagai single source of truth.
+     *
+     * @var list<string>
+     */
+    public const AURAS = [
+        'High Energy',
+        'Melancholy',
+        'Binge Mode',
+        'Cozy Comfort',
+        'Mind-Bending',
+        'Heartwarming',
+        'Dark Suspense',
+        'Epic Quest',
+        'Late Night Chill',
+        'Plot Twist',
+        'Nostalgic',
+        'Laugh Out Loud',
+        'Healing',
+    ];
 
     protected $table = 'media';
 
@@ -44,6 +66,11 @@ class Media extends Model
     public function collectors(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'media_user')->withTimestamps();
+    }
+
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
     }
 
     public function getCoverUrlAttribute(): ?string

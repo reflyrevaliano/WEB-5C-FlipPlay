@@ -61,9 +61,33 @@ class FlipPlayApiTest extends TestCase
         ]);
         $badLogin->assertStatus(401);
 
+        $badPortalUserToCreator = $this->postJson('/api/auth/login', [
+            'email' => 'user@flipplay.test',
+            'password' => 'password123',
+            'expected_role' => 'creator',
+        ]);
+        $badPortalUserToCreator->assertStatus(403);
+
+        $badPortalCreatorToUser = $this->postJson('/api/auth/login', [
+            'email' => 'abu@gmail.com',
+            'password' => 'abubakar',
+            'expected_role' => 'user',
+        ]);
+        $badPortalCreatorToUser->assertStatus(403);
+
+        $creatorPortalLogin = $this->postJson('/api/auth/login', [
+            'email' => 'abu@gmail.com',
+            'password' => 'abubakar',
+            'expected_role' => 'creator',
+        ]);
+        $creatorPortalLogin->assertStatus(200)
+            ->assertJsonPath('user.email', 'abu@gmail.com')
+            ->assertJsonPath('user.role', 'creator');
+
         $login = $this->postJson('/api/auth/login', [
             'email' => 'user@flipplay.test',
             'password' => 'password123',
+            'expected_role' => 'user',
         ]);
         $login->assertStatus(200)
             ->assertJsonStructure(['message', 'user', 'token', 'token_type', 'expires_in'])
@@ -90,11 +114,25 @@ class FlipPlayApiTest extends TestCase
     {
         $this->seed();
 
-        $list = $this->getJson('/api/media?per_page=4&page=1');
+        $list = $this->getJson('/api/media?per_page=6&page=1');
         $list->assertStatus(200)
-            ->assertJsonCount(4, 'data')
+            ->assertJsonCount(6, 'data')
             ->assertJsonPath('meta.current_page', 1)
-            ->assertJsonPath('meta.total', 8);
+            ->assertJsonPath('meta.total', 18);
+
+        // Pastikan seluruh 13 Aura tersedia dan tiap media memiliki cover unik sesuai judul
+        $seededAuras = Media::query()->distinct()->pluck('aura')->all();
+        sort($seededAuras);
+        $expectedAuras = Media::AURAS;
+        sort($expectedAuras);
+        $this->assertSame($expectedAuras, $seededAuras);
+        $this->assertCount(13, Media::AURAS);
+        $this->assertSame(18, Media::query()->whereNotNull('cover_path')->distinct('cover_path')->count('cover_path'));
+
+        $newAuraSearch = $this->getJson('/api/media?aura=Mind-Bending');
+        $newAuraSearch->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Steins;Gate');
 
         $search = $this->getJson('/api/media?search=Frieren&aura=Melancholy&type=manga');
         $search->assertStatus(200)
@@ -177,8 +215,9 @@ class FlipPlayApiTest extends TestCase
 
         // Role 'creator' -> Berhasil CRUD + File Upload
         $creatorToken = $this->postJson('/api/auth/login', [
-            'email' => 'creator@flipplay.test',
-            'password' => 'password123',
+            'email' => 'abu@gmail.com',
+            'password' => 'abubakar',
+            'expected_role' => 'creator',
         ])->json('token');
 
         // Validation error 422
@@ -243,5 +282,108 @@ class FlipPlayApiTest extends TestCase
 
         Storage::disk('public')->assertMissing($secondCoverPath);
         $this->getJson("/api/media/{$mediaId}")->assertStatus(404);
+    }
+
+    public function test_user_ratings_crud_ownership_duplicate_and_validation(): void
+    {
+        $this->seed();
+
+        // Guest ditolak (401)
+        $this->getJson('/api/ratings')->assertStatus(401);
+        $this->postJson('/api/ratings', ['media_id' => 1, 'score' => 5])->assertStatus(401);
+
+        $userToken = $this->postJson('/api/auth/login', [
+            'email' => 'user@flipplay.test',
+            'password' => 'password123',
+            'expected_role' => 'user',
+        ])->json('token');
+
+        $creatorToken = $this->postJson('/api/auth/login', [
+            'email' => 'abu@gmail.com',
+            'password' => 'abubakar',
+            'expected_role' => 'creator',
+        ])->json('token');
+
+        $viewer = User::query()->where('email', 'user@flipplay.test')->firstOrFail();
+        $creator = User::query()->where('email', 'abu@gmail.com')->firstOrFail();
+        $media = Media::query()->where('title', 'Steins;Gate')->firstOrFail();
+
+        // Bersihkan cache guard & token in-process agar request benar-benar memakai JWT header
+        auth('api')->forgetUser();
+        auth('api')->setToken($userToken);
+
+        // Validasi nilai rating di luar 1..5 atau bukan bilangan bulat -> 422
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/ratings', ['media_id' => $media->id, 'score' => 6])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['score']);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/ratings', ['media_id' => $media->id, 'score' => 3.5])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['score']);
+
+        // 1. Memberikan rating (201) — user_id dari body diabaikan (anti-spoofing)
+        $created = $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/ratings', [
+                'media_id' => $media->id,
+                'score' => 4,
+                'user_id' => $creator->id,
+            ]);
+
+        $created->assertStatus(201)
+            ->assertJsonPath('data.user_id', $viewer->id)
+            ->assertJsonPath('data.media_id', $media->id)
+            ->assertJsonPath('data.score', 4)
+            ->assertJsonPath('data.media.title', 'Steins;Gate');
+
+        $ratingId = $created->json('data.id');
+
+        // Duplikat rating oleh user sama pada media sama -> 409
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/ratings', ['media_id' => $media->id, 'score' => 5])
+            ->assertStatus(409);
+
+        // 2. Melihat rating pribadi (200)
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->getJson('/api/ratings')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $ratingId)
+            ->assertJsonPath('data.0.score', 4);
+
+        // Akun lain tidak boleh melihat/mengubah/menghapus rating milik user ini
+        auth('api')->forgetUser();
+        auth('api')->setToken($creatorToken);
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->getJson('/api/ratings')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->patchJson("/api/ratings/{$ratingId}", ['score' => 1])
+            ->assertStatus(403);
+
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->deleteJson("/api/ratings/{$ratingId}")
+            ->assertStatus(403);
+
+        // 3. Mengubah rating milik sendiri (200)
+        auth('api')->forgetUser();
+        auth('api')->setToken($userToken);
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->patchJson("/api/ratings/{$ratingId}", ['score' => 5])
+            ->assertStatus(200)
+            ->assertJsonPath('data.score', 5);
+
+        // 4. Menghapus rating milik sendiri (200)
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->deleteJson("/api/ratings/{$ratingId}")
+            ->assertStatus(200);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->getJson('/api/ratings')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
     }
 }

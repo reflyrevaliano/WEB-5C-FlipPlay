@@ -21,7 +21,7 @@ class MediaFactory extends Factory
             'title' => $this->faker->unique()->sentence(3),
             'type' => $this->faker->randomElement(['anime', 'drama', 'manga', 'light_novel']),
             'genre' => $this->faker->randomElement(['Action, Fantasy', 'Sci-Fi, Thriller', 'Drama, Slice of Life', 'Mecha, Adventure']),
-            'aura' => $this->faker->randomElement(['High Energy', 'Melancholy', 'Binge Mode']),
+            'aura' => $this->faker->randomElement(Media::AURAS),
             'release_year' => $this->faker->numberBetween(2015, 2026),
             'episodes_or_chapters' => $this->faker->numberBetween(12, 120),
             'rating' => $this->faker->randomFloat(1, 7.0, 9.8),

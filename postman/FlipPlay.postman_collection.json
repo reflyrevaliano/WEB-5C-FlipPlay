@@ -9,7 +9,8 @@
     { "key": "user_token", "value": "", "type": "string" },
     { "key": "creator_token", "value": "", "type": "string" },
     { "key": "media_id", "value": "1", "type": "string" },
-    { "key": "created_media_id", "value": "1", "type": "string" }
+    { "key": "created_media_id", "value": "1", "type": "string" },
+    { "key": "rating_id", "value": "1", "type": "string" }
   ],
   "item": [
     {
@@ -56,7 +57,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"user@flipplay.test\",\n  \"password\": \"password123\"\n}"
+              "raw": "{\n  \"email\": \"user@flipplay.test\",\n  \"password\": \"password123\",\n  \"expected_role\": \"user\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
@@ -66,7 +67,7 @@
           }
         },
         {
-          "name": "Login Creator Demo (Simpan creator_token)",
+          "name": "Login Admin / Creator Demo (Simpan creator_token)",
           "event": [
             {
               "listen": "test",
@@ -87,7 +88,45 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"password123\"\n}"
+              "raw": "{\n  \"email\": \"abu@gmail.com\",\n  \"password\": \"abubakar\",\n  \"expected_role\": \"creator\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login Salah Portal: User ke Admin/Creator (Failure 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@flipplay.test\",\n  \"password\": \"password123\",\n  \"expected_role\": \"creator\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login Salah Portal: Admin/Creator ke User (Failure 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"abu@gmail.com\",\n  \"password\": \"abubakar\",\n  \"expected_role\": \"user\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
@@ -433,6 +472,182 @@
               "raw": "{{base_url}}/creator/media/{{created_media_id}}",
               "host": ["{{base_url}}"],
               "path": ["creator", "media", "{{created_media_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. User Ratings (B1 UAP)",
+      "item": [
+        {
+          "name": "Daftar Rating Tanpa Token (Failure 401)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/ratings",
+              "host": ["{{base_url}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Daftar Rating Saya (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/ratings",
+              "host": ["{{base_url}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Beri Rating Media (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('rating_id', res.data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": {{media_id}},\n  \"score\": 4\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ratings",
+              "host": ["{{base_url}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Duplikat Rating Media (Failure 409)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": {{media_id}},\n  \"score\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ratings",
+              "host": ["{{base_url}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Validasi Failure: Rating Di Luar 1-5 (422)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": {{media_id}},\n  \"score\": 9\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ratings",
+              "host": ["{{base_url}}"],
+              "path": ["ratings"]
+            }
+          }
+        },
+        {
+          "name": "Ubah Rating Saya (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ratings/{{rating_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["ratings", "{{rating_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Ownership Failure: Akun Lain Ubah Rating (403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creator_token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/ratings/{{rating_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["ratings", "{{rating_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Hapus Rating Saya (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{user_token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/ratings/{{rating_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["ratings", "{{rating_id}}"]
             }
           }
         }

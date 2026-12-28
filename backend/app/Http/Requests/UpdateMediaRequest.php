@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Media;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,7 +47,7 @@ class UpdateMediaRequest extends FormRequest
             ],
             'type' => ['sometimes', 'required', 'string', 'in:anime,drama,manga,light_novel'],
             'genre' => ['sometimes', 'required', 'string', 'max:255'],
-            'aura' => ['sometimes', 'required', 'string', 'in:High Energy,Melancholy,Binge Mode'],
+            'aura' => ['sometimes', 'required', 'string', Rule::in(Media::AURAS)],
             'release_year' => ['sometimes', 'required', 'integer', 'min:1950', 'max:2100'],
             'episodes_or_chapters' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:50000'],
             'rating' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10'],
@@ -64,7 +65,7 @@ class UpdateMediaRequest extends FormRequest
             'title.required' => 'Judul media tidak boleh kosong.',
             'title.unique' => 'Judul media sudah digunakan konten lain.',
             'type.in' => 'Format harus anime, drama, manga, atau light_novel.',
-            'aura.in' => 'Aura harus High Energy, Melancholy, atau Binge Mode.',
+            'aura.in' => 'Aura tidak valid. Pilih salah satu dari: '.implode(', ', Media::AURAS).'.',
             'cover.image' => 'File cover harus berupa gambar.',
             'cover.mimes' => 'Format cover harus jpg, jpeg, png, atau webp.',
             'cover.max' => 'Ukuran cover maksimal 10 MB.',
