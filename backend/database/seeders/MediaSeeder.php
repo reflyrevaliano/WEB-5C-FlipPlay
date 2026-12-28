@@ -239,8 +239,7 @@ class MediaSeeder extends Seeder
     }
 
     /**
-     * Menyalin aset gambar cover per-judul dari database/seeders/assets/covers ke disk public
-     * sehingga seluruh 18 judul memiliki gambar unik yang tetap tersedia offline saat clone ulang.
+     * Salin cover lokal ke storage public supaya gambar tetap muncul tanpa internet.
      *
      * @param  list<array<string, mixed>>  $items
      */

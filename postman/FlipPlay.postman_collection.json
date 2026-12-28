@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "FlipPlay API Collection (Modul 4 - UAP)",
-    "description": "Koleksi lengkap endpoint FlipPlay REST API (Auth JWT, Public Media, User Collections, Creator Studio RBAC & File Upload, serta pengujian failure path 401/403/404/409/422).",
+    "name": "FlipPlay API Collection (Modul 4-6 & UAP B1)",
+    "description": "Koleksi endpoint FlipPlay REST API: Auth JWT & dual portal login, katalog media publik, koleksi pribadi, Creator Studio (RBAC & upload cover), dan rating pribadi (UAP B1). Termasuk skenario error 401/403/404/409/422. Jalankan request Logout User paling akhir supaya user_token tidak langsung hangus.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -164,7 +164,7 @@
           }
         },
         {
-          "name": "Logout User (Invalidate Token)",
+          "name": "Logout User (Jalankan Terakhir - Invalidate Token)",
           "request": {
             "auth": {
               "type": "bearer",

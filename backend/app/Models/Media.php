@@ -14,7 +14,7 @@ class Media extends Model
     use HasFactory;
 
     /**
-     * Daftar 13 Aura resmi FlipPlay (3 aura awal + 10 aura tambahan) sebagai single source of truth.
+     * Daftar 13 aura yang dipakai validasi, factory, dan seeder.
      *
      * @var list<string>
      */
